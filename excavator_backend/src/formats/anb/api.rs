@@ -1,4 +1,4 @@
-use super::{*, undo::{AnbCommand, ReparentCommand}};
+use super::{*, undo::AnbCommand};
 
 use std::{borrow::Cow, mem, ops::Deref};
 use thunderdome::Arena;
@@ -22,6 +22,50 @@ impl AnbWithoutUndo {
 	
 	pub fn iter_nodes(&self) -> impl Iterator<Item = (NodeId, &Node)> + '_ {
 		self.node_arena.iter().map(|(index, node)| (NodeId(index), node))
+	}
+	
+	pub fn node_parent(&self, node: NodeId) -> Option<NodeId> {
+		self.get_node(node).and_then(|n| n.parent)
+	}
+	
+	pub fn node_children(&self, node: NodeId) -> &[NodeId] {
+		self.get_node(node).map_or(&[], |n| &n.children)
+	}
+	
+	pub fn change_node_parent(&mut self, node: NodeId, dest: ChangeParentDest) {
+		// important that the old link is broken first; it could incorrectly break the just-created link if it was done second and the old and new parents were the same
+		let old_parent = self.node_parent(node).unwrap();
+		self.break_parent_to_child_link(old_parent, node);
+		
+		// determine where the new child link should be placed
+		let (new_parent, new_child_index) = match dest {
+			ChangeParentDest::FirstChild(new_parent) => {
+				(new_parent, 0)
+			},
+			ChangeParentDest::LastChild(new_parent) => {
+				(new_parent, self.node_children(new_parent).len())
+			},
+			ChangeParentDest::Before(new_sibling) => {
+				let new_parent = self.node_parent(new_sibling).unwrap();
+				(new_parent, self.node_children(new_parent).iter().position(|&x| x == new_sibling).unwrap())
+			},
+			ChangeParentDest::After(new_sibling) => {
+				let new_parent = self.node_parent(new_sibling).unwrap();
+				(new_parent, self.node_children(new_parent).iter().position(|&x| x == new_sibling).unwrap() + 1)
+			},
+		};
+		
+		// set the new child and parent links
+		self.node_arena.get_mut(node.0).unwrap().parent = Some(new_parent);
+		self.node_arena.get_mut(new_parent.0).unwrap().children.insert(new_child_index, node);
+	}
+	
+	fn break_parent_to_child_link(&mut self, parent: NodeId, child: NodeId) {
+		if let Some(parent_mut) = self.node_arena.get_mut(parent.0) {
+			if let Some(child_link_index) = parent_mut.children.iter().position(|&x| x == child) {
+				parent_mut.children.remove(child_link_index);
+			}
+		}
 	}
 }
 
@@ -89,13 +133,18 @@ impl Anb {
 		self.undo.push(AnbCommand::EditNodeProps { id, old, new });
 	}
 	
-	pub fn edit_reparent(
-		&mut self,
-		parent_id: NodeId, children_ids: &[NodeId], insert_index: usize,
-	) {
-		let command = ReparentCommand::build(&self.inner, parent_id, children_ids, insert_index);
-		command.apply(&mut self.inner);
-		self.undo.push(AnbCommand::Reparent(command));
+	pub fn edit_reparent(&mut self, dest: ChangeParentDest, children_ids: &[NodeId]) {
+		self.undo.reserve(children_ids.len());
+		
+		// destination that changes for each moved node; first node is placed at overall destination, each subsequent node is placed after its predecessor
+		let mut next_dest = dest;
+		
+		for &child in children_ids {
+			let command = AnbCommand::build_reparent(&self.inner, next_dest, child);
+			self.inner.interpret_action((undo_2::Action::Do, &command));
+			self.undo.push(command);
+			next_dest = ChangeParentDest::After(child);
+		}
 	}
 	
 	pub fn edit_replace_texture_data(&mut self, node_id: NodeId, size: [u32; 2], wflz: Vec<u8>) {

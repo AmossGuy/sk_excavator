@@ -4,7 +4,7 @@ mod spatial_edit;
 use crate::app::context::ExcavatorContext;
 use crate::file_view::{FileView, FileViewAction};
 use crate::file_view::common::editable::edit_editable_data;
-use excavator_backend::formats::anb::{self, Anb, NodeData, NodeId, NodeTexture, load_from_bytes, save_to_bytes};
+use excavator_backend::formats::anb::{self, Anb, ChangeParentDest, NodeData, NodeId, NodeTexture, load_from_bytes, save_to_bytes};
 use excavator_backend::formats::wflz;
 use self::spatial_edit::SpatialEdit;
 
@@ -196,18 +196,14 @@ impl AnbFileView {
 		for action in actions {
 			match action {
 				TreeAction::Move(drag_and_drop) => {
-					let children = &self.anb.get_node(drag_and_drop.target)
-						.expect("node should exist")
-						.children;
-					
-					let index = match drag_and_drop.position {
-						DirPosition::First => 0,
-						DirPosition::Last => children.len(),
-						DirPosition::After(id) => children.iter().position(|&x| x == id).unwrap() + 1,
-						DirPosition::Before(id) => children.iter().position(|&x| x == id).unwrap(),
+					let dest = match drag_and_drop.position {
+						DirPosition::First => ChangeParentDest::FirstChild(drag_and_drop.target),
+						DirPosition::Last => ChangeParentDest::LastChild(drag_and_drop.target),
+						DirPosition::After(sibling) => ChangeParentDest::After(sibling),
+						DirPosition::Before(sibling) => ChangeParentDest::Before(sibling),
 					};
 					
-					self.anb.edit_reparent(drag_and_drop.target, &drag_and_drop.source, index);
+					self.anb.edit_reparent(dest, &drag_and_drop.source);
 				},
 				_ => {},
 			}

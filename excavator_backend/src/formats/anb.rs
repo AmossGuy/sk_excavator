@@ -45,6 +45,14 @@ pub struct Node {
 	pub data: NodeData,
 }
 
+#[derive(Copy, Clone)]
+pub enum ChangeParentDest {
+	FirstChild(NodeId),
+	LastChild(NodeId),
+	Before(NodeId),
+	After(NodeId),
+}
+
 #[derive(EditableData, Clone, Default)]
 pub enum NodeData {
 	#[default]
