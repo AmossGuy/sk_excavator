@@ -13,6 +13,7 @@ pub enum AnbCommand {
 		old: ArcBytes, new: ArcBytes,
 		old_size: [u32; 2], new_size: [u32; 2],
 	},
+	ReplaceDataBlockData { node_id: NodeId, old: ArcBytes, new: ArcBytes },
 }
 
 impl AnbCommand {
@@ -22,6 +23,7 @@ impl AnbCommand {
 			Self::EditNodeProps { .. } => "Edit node properties".into(),
 			Self::Reparent { .. } => "Reparent node".into(),
 			Self::ReplaceTextureData { .. } => "Replace texture".into(),
+			Self::ReplaceDataBlockData { .. } => "Replace data block data".into(),
 		}
 	}
 }
@@ -69,6 +71,14 @@ impl AnbWithoutUndo {
 					_ => { println!("edit_replace_texture_data: not texture node"); },
 				}
 			},
+			(Do, ReplaceDataBlockData { node_id, old: _, new }) => {
+				let node_data_mut = &mut self.node_arena[node_id.0].data;
+				node_data_mut.data_block_mut().unwrap().data = new.clone();
+			},
+			(Undo, ReplaceDataBlockData { node_id, old, new: _ }) => {
+				let node_data_mut = &mut self.node_arena[node_id.0].data;
+				node_data_mut.data_block_mut().unwrap().data = old.clone();
+			}
 		}
 	}
 }

@@ -164,4 +164,36 @@ impl Anb {
 			_ => { println!("edit_replace_texture_data: not texture node"); },
 		}
 	}
+	
+	pub fn edit_replace_data_block_data(&mut self, node_id: NodeId, data: Vec<u8>) {
+		let old = self.get_node(node_id).unwrap().data.data_block().unwrap().data.clone();
+		let new = ArcBytes::attach_to_cart(std::sync::Arc::new(data), |cart| &cart[..]);
+		let command = AnbCommand::ReplaceDataBlockData { node_id, old, new };
+		self.inner.interpret_action((undo_2::Action::Do, &command));
+		self.undo.push(command);
+	}
+}
+
+impl NodeData {
+	pub fn data_block(&self) -> Option<&DataBlock> {
+		match self {
+			Self::Texture(n) => n.data_block.as_ref(),
+			Self::Vertex(n) => n.data_block.as_ref(),
+			Self::MetaString(n) => n.data_block.as_ref(),
+			Self::MetaTable(n) => n.data_block.as_ref(),
+			Self::Animation(n) => n.data_block.as_ref(),
+			_ => None,
+		}
+	}
+	
+	pub fn data_block_mut(&mut self) -> Option<&mut DataBlock> {
+		match self {
+			Self::Texture(n) => n.data_block.as_mut(),
+			Self::Vertex(n) => n.data_block.as_mut(),
+			Self::MetaString(n) => n.data_block.as_mut(),
+			Self::MetaTable(n) => n.data_block.as_mut(),
+			Self::Animation(n) => n.data_block.as_mut(),
+			_ => None,
+		}
+	}
 }
