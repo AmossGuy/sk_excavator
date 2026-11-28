@@ -220,7 +220,7 @@ impl AnbFileView {
 				}
 				
 				if let Some(spatial_edit) = &mut self.spatial_edit {
-					spatial_edit.ui(ui);
+					spatial_edit.ui(ui, &mut self.anb);
 				}
 			},
 			NodeData::Texture(_) => {

@@ -25,6 +25,7 @@ struct SpatialEditData {
 #[derive(Default)]
 struct SpatialEditState {
 	drag: Option<DragInfo>,
+	queued_apply: bool,
 }
 
 impl SpatialEdit {
@@ -98,10 +99,25 @@ impl SpatialEditData {
 			}
 		}
 	}
+	
+	fn apply(&self, anb: &mut Anb) {
+		if let &Some((vertex_node_id, ref vertex_data)) = &self.vertex {
+			let new_data = vertex_data.iter()
+				.map(|v| v.to_raw_bytes())
+				.flatten()
+				.collect::<Vec<u8>>();
+			anb.edit_replace_data_block_data(vertex_node_id, new_data);
+		}
+		
+		for &(meta_node_id, ref meta_data) in &self.metas {
+			let new_data = NodeData::MetaRect(meta_data.clone());
+			anb.edit_node_props(meta_node_id, new_data);
+		}
+	}
 }
 
 impl SpatialEdit {
-	pub fn ui(&mut self, ui: &mut egui::Ui) {
+	pub fn ui(&mut self, ui: &mut egui::Ui, anb: &mut Anb) {
 		egui::Frame::canvas(ui.style()).show(ui, |ui| {
 			egui::Scene::new().zoom_range(0.0..=f32::INFINITY).show(ui, &mut self.scene_rect, |ui| {
 				if let Some((_, texture)) = &self.data.texture && let Some((_, vertex)) = &mut self.data.vertex {
@@ -120,6 +136,11 @@ impl SpatialEdit {
 				}
 			});
 		});
+		
+		if self.state.queued_apply {
+			self.state.queued_apply = false;
+			self.data.apply(anb);
+		}
 	}
 }
 
@@ -149,6 +170,9 @@ impl SpatialEditState {
 				let kind = DragKind::from_hover_pos(rect.shrink(DRAG_EDGE_THICKNESS / 2.0), cursor_pos);
 				self.drag = Some(DragInfo { kind, start_state: Box::new(thingy.clone()) });
 			} else if !response.dragged() {
+				if self.drag.is_some() {
+					self.queued_apply = true;
+				}
 				self.drag = None;
 			}
 			

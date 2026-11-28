@@ -197,3 +197,18 @@ impl NodeData {
 		}
 	}
 }
+
+impl VertexEntry {
+	pub fn to_raw_bytes(&self) -> [u8; std::mem::size_of::<super::raw::VertexEntry>()] {
+		use zerocopy::{F32, U16};
+		let raw_struct = super::raw::VertexEntry {
+			position_x: F32::new(self.position_x),
+			position_y: F32::new(self.position_y),
+			texture_x: U16::new(self.texture_x),
+			texture_y: U16::new(self.texture_y),
+			width: U16::new(self.width),
+			height: U16::new(self.height),
+		};
+		zerocopy::transmute!(raw_struct)
+	}
+}
