@@ -38,9 +38,11 @@ impl SpatialEdit {
 		let is_vertex_edit = anb.get_node(primary_node)
 			.is_some_and(|n| matches!(&n.data, NodeData::Vertex(_)));
 		
+		let scene_rect = data.calculate_bounding_box();
+		
 		Self {
 			primary_node,
-			scene_rect: Rect::from_min_size(Pos2::ZERO, Vec2::splat(64.0)),
+			scene_rect,
 			state: SpatialEditState::default(),
 			is_vertex_edit,
 			data,
@@ -97,6 +99,26 @@ impl SpatialEditData {
 				},
 				_ => {},
 			}
+		}
+	}
+	
+	fn calculate_bounding_box(&self) -> egui::Rect {
+		let mut rect = egui::Rect::NOTHING;
+		
+		if let Some((_, vertex_entries)) = &self.vertex {
+			for entry in vertex_entries {
+				rect = rect.union(EditableRect::rect(entry));
+			}
+		}
+		
+		for (_, meta_rect) in &self.metas {
+			rect = rect.union(EditableRect::rect(meta_rect));
+		}
+		
+		if rect.area() > 0.0 {
+			rect
+		} else {
+			Rect::from_center_size(Pos2::ZERO, Vec2::splat(64.0))
 		}
 	}
 	
