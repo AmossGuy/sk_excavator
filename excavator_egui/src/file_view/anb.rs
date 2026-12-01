@@ -211,6 +211,8 @@ impl AnbFileView {
 	}
 	
 	fn data_block_editor(&mut self, ui: &mut Ui, node_id: NodeId, excavator: &ExcavatorContext) {
+		self.data_block_editor_new_mockup(ui, node_id, excavator);
+		
 		let Some(node) = &self.anb.get_node(node_id) else { return };
 		
 		match &node.data {
@@ -236,6 +238,81 @@ impl AnbFileView {
 						ui.label(format!("unknown hash"));
 					},
 				}
+			},
+			_ => {},
+		}
+	}
+	
+	fn data_block_editor_new_mockup(&mut self, ui: &mut Ui, node_id: NodeId, _excavator: &ExcavatorContext) {
+		let Some(node) = &self.anb.get_node(node_id) else { return };
+		
+		fn common_mockup(ui: &mut Ui) {
+			ui.separator();
+			ui.label("(MOCKUP:)");
+			
+			ui.checkbox(&mut true, "Has data block");
+			ui.horizontal(|ui| {
+				ui.label("Data block flags");
+				ui.add(egui::DragValue::new(&mut 69u32));
+			});
+		}
+		
+		match &node.data {
+			NodeData::Texture(_) => {
+				common_mockup(ui);
+				// the non-mockup version of this already exists
+			},
+			NodeData::Vertex(_) => {
+				common_mockup(ui);
+				egui::ScrollArea::vertical().show(ui, |ui| {
+					egui::Grid::new("vertex spreadsheet mockup").show(ui, |ui| {
+						ui.label("Position X"); ui.label("Position Y");
+						ui.label("Texture X"); ui.label("Texture Y");
+						ui.label("Width"); ui.label("Height");
+						ui.end_row();
+						
+						for _ in 0..6 {
+							for _ in 0..2 {
+								ui.add(egui::DragValue::new(&mut 69f32));
+							}
+							for _ in 0..4 {
+								ui.add(egui::DragValue::new(&mut 69u16));
+							}
+							let _ = ui.button("Remove");
+							ui.end_row();
+						}
+					});
+					
+					let _ = ui.button("Add");
+				});
+			},
+			NodeData::MetaString(_) => {
+				common_mockup(ui);
+				ui.horizontal(|ui| {
+					ui.label("Meta string text");
+					ui.text_edit_singleline(&mut "meta string text goes here".to_string());
+				});
+			},
+			NodeData::MetaTable(_) => {
+				common_mockup(ui);
+				egui::ScrollArea::vertical().show(ui, |ui| {
+					egui::Grid::new("meta table spreadsheet mockup").show(ui, |ui| {
+						ui.label("Hashname");
+						ui.end_row();
+						
+						for _ in 0..6 {
+							ui.text_edit_singleline(&mut "hashname goes here".to_string());
+							let _ = ui.button("Remove");
+							ui.end_row();
+						}
+					});
+					
+					let _ = ui.button("Add");
+				});
+			},
+			NodeData::Animation(_) => {
+				common_mockup(ui);
+				ui.label("todo: idk yet what kind of data this is");
 			},
 			_ => {},
 		}
