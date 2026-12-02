@@ -312,7 +312,20 @@ impl AnbFileView {
 			},
 			NodeData::Animation(_) => {
 				common_mockup(ui);
-				ui.label("todo: idk yet what kind of data this is");
+				egui::ScrollArea::vertical().show(ui, |ui| {
+					egui::Grid::new("animation table spreadsheet mockup").show(ui, |ui| {
+						ui.label("Hashname");
+						ui.end_row();
+						
+						for _ in 0..6 {
+							ui.text_edit_singleline(&mut "animation hashname goes here".to_string());
+							let _ = ui.button("Remove");
+							ui.end_row();
+						}
+					});
+					
+					let _ = ui.button("Add");
+				});
 			},
 			_ => {},
 		}
