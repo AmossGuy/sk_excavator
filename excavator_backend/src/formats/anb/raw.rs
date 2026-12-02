@@ -42,7 +42,7 @@ pub struct NodeTexture {
 	pub height: U32<LE>,
 	pub flags: U32<LE>,
 	pub padding: U32<LE>,
-	pub data_pointer: U64<LE>,
+	pub data_block_pointer: U64<LE>,
 }
 
 #[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]
@@ -50,7 +50,7 @@ pub struct NodeTexture {
 pub struct NodeVertex {
 	pub vert_count: U32<LE>,
 	pub flags: U32<LE>,
-	pub data_pointer: U64<LE>,
+	pub data_block_pointer: U64<LE>,
 }
 
 #[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]
@@ -96,13 +96,13 @@ pub struct NodeMetaRect {
 pub struct NodeMetaString {
 	pub string_length: U32<LE>,
 	pub padding: U32<LE>,
-	pub string_offset: U64<LE>,
+	pub data_block_pointer: U64<LE>,
 }
 
 #[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]
 #[repr(C)]
 pub struct NodeMetaTable {
-	pub hashname_pointer: U64<LE>,
+	pub data_block_pointer: U64<LE>,
 }
 
 #[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]
@@ -135,7 +135,7 @@ pub struct NodeAnimation {
 	pub frame_count: U32<LE>,
 	pub single_texture: U32<LE>,
 	pub palette_index: U32<LE>,
-	pub hashname_pointer: U64<LE>,
+	pub data_block_pointer: U64<LE>,
 }
 
 #[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]

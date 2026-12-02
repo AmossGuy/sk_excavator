@@ -97,7 +97,7 @@ fn parse_node(bytes: &ArcBytes, offset: u64) -> anyhow::Result<(live::NodeData, 
 		raw::NODE_KIND_TEXTURE => {
 			let (node_raw, _) = raw::NodeTexture::ref_from_prefix(followup)
 				.map_err(|e| e.map_src(<[_]>::to_vec))?;
-			let data_block = parse_data_block(bytes, node_raw.data_pointer.get() as usize)?;
+			let data_block = parse_data_block(bytes, node_raw.data_block_pointer.get() as usize)?;
 			
 			live::NodeData::Texture(live::NodeTexture {
 				width: node_raw.width.get(),
@@ -110,7 +110,7 @@ fn parse_node(bytes: &ArcBytes, offset: u64) -> anyhow::Result<(live::NodeData, 
 		raw::NODE_KIND_VERTEX => {
 			let (node_raw, _) = raw::NodeVertex::ref_from_prefix(followup)
 				.map_err(|e| e.map_src(<[_]>::to_vec))?;
-			let data_block = parse_data_block(bytes, node_raw.data_pointer.get() as usize)?;
+			let data_block = parse_data_block(bytes, node_raw.data_block_pointer.get() as usize)?;
 			
 			live::NodeData::Vertex(live::NodeVertex {
 				vert_count: node_raw.vert_count.get(),
@@ -164,7 +164,7 @@ fn parse_node(bytes: &ArcBytes, offset: u64) -> anyhow::Result<(live::NodeData, 
 		raw::NODE_KIND_META_STRING => {
 			let (node_raw, _) = raw::NodeMetaString::ref_from_prefix(followup)
 				.map_err(|e| e.map_src(<[_]>::to_vec))?;
-			let data_block = parse_data_block(bytes, node_raw.string_offset.get() as usize)?;
+			let data_block = parse_data_block(bytes, node_raw.data_block_pointer.get() as usize)?;
 			
 			live::NodeData::MetaString(live::NodeMetaString {
 				string_length: node_raw.string_length.get(),
@@ -175,7 +175,7 @@ fn parse_node(bytes: &ArcBytes, offset: u64) -> anyhow::Result<(live::NodeData, 
 		raw::NODE_KIND_META_TABLE => {
 			let (node_raw, _) = raw::NodeMetaTable::ref_from_prefix(followup)
 				.map_err(|e| e.map_src(<[_]>::to_vec))?;
-			let data_block = parse_data_block(bytes, node_raw.hashname_pointer.get() as usize)?;
+			let data_block = parse_data_block(bytes, node_raw.data_block_pointer.get() as usize)?;
 			
 			live::NodeData::MetaTable(live::NodeMetaTable {
 				data_block
@@ -210,7 +210,7 @@ fn parse_node(bytes: &ArcBytes, offset: u64) -> anyhow::Result<(live::NodeData, 
 		raw::NODE_KIND_ANIMATION => {
 			let (node_raw, _) = raw::NodeAnimation::ref_from_prefix(followup)
 				.map_err(|e| e.map_src(<[_]>::to_vec))?;
-			let data_block = parse_data_block(bytes, node_raw.hashname_pointer.get() as usize)?;
+			let data_block = parse_data_block(bytes, node_raw.data_block_pointer.get() as usize)?;
 			
 			live::NodeData::Animation(live::NodeAnimation {
 				sequence_count: node_raw.sequence_count.get(),

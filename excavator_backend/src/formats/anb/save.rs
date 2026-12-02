@@ -135,7 +135,7 @@ fn save_node_attachment(saver: &mut Saver<'_>, node_id: live::NodeId) -> anyhow:
 				height: node_live.height.into(),
 				flags: node_live.flags.into(),
 				padding: node_live.padding.into(),
-				data_pointer: PLACEHOLDER_POINTER,
+				data_block_pointer: PLACEHOLDER_POINTER,
 			};
 			let data_block = node_live.data_block.clone();
 			saver.deferred_blocks.push(DeferredBlock {
@@ -150,7 +150,7 @@ fn save_node_attachment(saver: &mut Saver<'_>, node_id: live::NodeId) -> anyhow:
 			let node_raw = raw::NodeVertex {
 				vert_count: node_live.vert_count.into(),
 				flags: node_live.flags.into(),
-				data_pointer: PLACEHOLDER_POINTER,
+				data_block_pointer: PLACEHOLDER_POINTER,
 			};
 			let data_block = node_live.data_block.clone();
 			saver.deferred_blocks.push(DeferredBlock {
@@ -200,7 +200,7 @@ fn save_node_attachment(saver: &mut Saver<'_>, node_id: live::NodeId) -> anyhow:
 			let node_raw = raw::NodeMetaString {
 				string_length: node_live.string_length.into(),
 				padding: node_live.padding.into(),
-				string_offset: PLACEHOLDER_POINTER,
+				data_block_pointer: PLACEHOLDER_POINTER,
 			};
 			let data_block = node_live.data_block.clone();
 			saver.deferred_blocks.push(DeferredBlock {
@@ -213,7 +213,7 @@ fn save_node_attachment(saver: &mut Saver<'_>, node_id: live::NodeId) -> anyhow:
 		live::NodeData::MetaTable(node_live) => {
 			let reser = saver.reserve::<raw::NodeMetaTable>();
 			let node_raw = raw::NodeMetaTable {
-				hashname_pointer: PLACEHOLDER_POINTER,
+				data_block_pointer: PLACEHOLDER_POINTER,
 			};
 			let data_block = node_live.data_block.clone();
 			saver.deferred_blocks.push(DeferredBlock {
@@ -250,7 +250,7 @@ fn save_node_attachment(saver: &mut Saver<'_>, node_id: live::NodeId) -> anyhow:
 				frame_count: node_live.frame_count.into(),
 				single_texture: node_live.single_texture.into(),
 				palette_index: node_live.palette_index.into(),
-				hashname_pointer: PLACEHOLDER_POINTER,
+				data_block_pointer: PLACEHOLDER_POINTER,
 			};
 			let data_block = node_live.data_block.clone();
 			saver.deferred_blocks.push(DeferredBlock {
@@ -288,23 +288,23 @@ fn save_queued_blocks(saver: &mut Saver<'_>) -> anyhow::Result<()> {
 		
 		match entry.node {
 			DeferredBlockNode::Texture { reser, mut node_raw, .. } => {
-				node_raw.data_pointer = U64::new(datablock_pointer as u64);
+				node_raw.data_block_pointer = U64::new(datablock_pointer as u64);
 				reser.write(&mut saver.output, node_raw);
 			},
 			DeferredBlockNode::Vertex { reser, mut node_raw, .. } => {
-				node_raw.data_pointer = U64::new(datablock_pointer as u64);
+				node_raw.data_block_pointer = U64::new(datablock_pointer as u64);
 				reser.write(&mut saver.output, node_raw);
 			},
 			DeferredBlockNode::MetaString { reser, mut node_raw, .. } => {
-				node_raw.string_offset = U64::new(datablock_pointer as u64);
+				node_raw.data_block_pointer = U64::new(datablock_pointer as u64);
 				reser.write(&mut saver.output, node_raw);
 			},
 			DeferredBlockNode::MetaTable { reser, mut node_raw, .. } => {
-				node_raw.hashname_pointer = U64::new(datablock_pointer as u64);
+				node_raw.data_block_pointer = U64::new(datablock_pointer as u64);
 				reser.write(&mut saver.output, node_raw);
 			},
 			DeferredBlockNode::Animation { reser, mut node_raw, .. } => {
-				node_raw.hashname_pointer = U64::new(datablock_pointer as u64);
+				node_raw.data_block_pointer = U64::new(datablock_pointer as u64);
 				reser.write(&mut saver.output, node_raw);
 			},
 		}
