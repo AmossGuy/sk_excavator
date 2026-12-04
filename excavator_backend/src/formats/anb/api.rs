@@ -147,6 +147,18 @@ impl Anb {
 		}
 	}
 	
+	pub fn edit_create_data_block(&mut self, node_id: NodeId) {
+		let command = AnbCommand::CreateDataBlock { node: node_id };
+		self.inner.interpret_action((undo_2::Action::Do, &command));
+		self.undo.push(command);
+	}
+	
+	pub fn edit_remove_data_block(&mut self, node_id: NodeId) {
+		let command = AnbCommand::RemoveDataBlock { node: node_id };
+		self.inner.interpret_action((undo_2::Action::Do, &command));
+		self.undo.push(command);
+	}
+	
 	pub fn edit_replace_texture_data(&mut self, node_id: NodeId, size: [u32; 2], wflz: Vec<u8>) {
 		match &mut self.inner.node_arena[node_id.0].data {
 			NodeData::Texture(tex) => {
@@ -193,6 +205,17 @@ impl NodeData {
 			Self::MetaString(n) => n.data_block.as_mut(),
 			Self::MetaTable(n) => n.data_block.as_mut(),
 			Self::Animation(n) => n.data_block.as_mut(),
+			_ => None,
+		}
+	}
+	
+	pub fn data_block_mut_2(&mut self) -> Option<&mut Option<DataBlock>> {
+		match self {
+			Self::Texture(n) => Some(&mut n.data_block),
+			Self::Vertex(n) => Some(&mut n.data_block),
+			Self::MetaString(n) => Some(&mut n.data_block),
+			Self::MetaTable(n) => Some(&mut n.data_block),
+			Self::Animation(n) => Some(&mut n.data_block),
 			_ => None,
 		}
 	}

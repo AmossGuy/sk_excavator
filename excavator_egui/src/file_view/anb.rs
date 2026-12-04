@@ -211,7 +211,7 @@ impl AnbFileView {
 	}
 	
 	fn data_block_editor(&mut self, ui: &mut Ui, node_id: NodeId, excavator: &ExcavatorContext) {
-		self.data_block_editor_new_mockup(ui, node_id, excavator);
+		self.data_block_editor_new_stuff(ui, node_id, excavator);
 		
 		let Some(node) = &self.anb.get_node(node_id) else { return };
 		
@@ -243,27 +243,46 @@ impl AnbFileView {
 		}
 	}
 	
-	fn data_block_editor_new_mockup(&mut self, ui: &mut Ui, node_id: NodeId, _excavator: &ExcavatorContext) {
+	fn data_block_editor_new_stuff(&mut self, ui: &mut Ui, node_id: NodeId, _excavator: &ExcavatorContext) {
 		let Some(node) = &self.anb.get_node(node_id) else { return };
 		
-		fn common_mockup(ui: &mut Ui) {
+		type LaterStuff = Vec<Box<dyn FnOnce(&mut Anb)>>;
+		let mut later: LaterStuff = Vec::new();
+		
+		fn common(ui: &mut Ui, id: NodeId, data: &NodeData, later: &mut LaterStuff) {
 			ui.separator();
-			ui.label("(MOCKUP:)");
 			
-			ui.checkbox(&mut true, "Has data block");
-			ui.horizontal(|ui| {
-				ui.label("Data block flags");
-				ui.add(egui::DragValue::new(&mut 69u32));
-			});
+			let has_data_block = data.data_block().is_some();
+			let mut has_data_block_mut = has_data_block;
+			
+			ui.checkbox(&mut has_data_block_mut, "Has data block");
+			if has_data_block_mut != has_data_block {
+				later.push(Box::new(move |anb| {
+					if has_data_block_mut {
+						anb.edit_create_data_block(id);
+					} else {
+						anb.edit_remove_data_block(id);
+					}
+				}));
+			}
+			
+			if let Some(data_block) = data.data_block() {
+				let mut flags_mut = data_block.flags;
+				ui.horizontal(|ui| {
+					ui.label("Data block flags");
+					ui.add(egui::DragValue::new(&mut flags_mut));
+				});
+			}
 		}
 		
 		match &node.data {
 			NodeData::Texture(_) => {
-				common_mockup(ui);
+				common(ui, node_id, &node.data, &mut later);
 				// the non-mockup version of this already exists
 			},
 			NodeData::Vertex(_) => {
-				common_mockup(ui);
+				common(ui, node_id, &node.data, &mut later);
+				ui.label("(MOCKUP:)");
 				egui::ScrollArea::vertical().show(ui, |ui| {
 					egui::Grid::new("vertex spreadsheet mockup").show(ui, |ui| {
 						ui.label("Position X"); ui.label("Position Y");
@@ -287,14 +306,16 @@ impl AnbFileView {
 				});
 			},
 			NodeData::MetaString(_) => {
-				common_mockup(ui);
+				common(ui, node_id, &node.data, &mut later);
+				ui.label("(MOCKUP:)");
 				ui.horizontal(|ui| {
 					ui.label("Meta string text");
 					ui.text_edit_singleline(&mut "meta string text goes here".to_string());
 				});
 			},
 			NodeData::MetaTable(_) => {
-				common_mockup(ui);
+				common(ui, node_id, &node.data, &mut later);
+				ui.label("(MOCKUP:)");
 				egui::ScrollArea::vertical().show(ui, |ui| {
 					egui::Grid::new("meta table spreadsheet mockup").show(ui, |ui| {
 						ui.label("Hashname");
@@ -311,7 +332,8 @@ impl AnbFileView {
 				});
 			},
 			NodeData::Animation(_) => {
-				common_mockup(ui);
+				common(ui, node_id, &node.data, &mut later);
+				ui.label("(MOCKUP:)");
 				egui::ScrollArea::vertical().show(ui, |ui| {
 					egui::Grid::new("animation table spreadsheet mockup").show(ui, |ui| {
 						ui.label("Hashname");
@@ -328,6 +350,10 @@ impl AnbFileView {
 				});
 			},
 			_ => {},
+		}
+		
+		for f in later {
+			f(&mut self.anb);
 		}
 	}
 	
